@@ -1,26 +1,23 @@
-FROM dhi.io/golang:1-alpine AS builder
+# ---------- Stage 1 : Build ----------
+FROM golang:1.24 AS builder
 
 WORKDIR /app
 
 COPY go.mod go.sum ./
+
 RUN go mod download
 
 COPY . .
-RUN CGO_ENABLED=0 go build -o devboard-backend .
 
-FROM dhi.io/golang:1-alpine
+RUN CGO_ENABLED=0 GOOS=linux go build -o devboard-backend .
+
+# ---------- Stage 2 : Runtime ----------
+FROM alpine:latest
 
 WORKDIR /app
 
-COPY --from=builder /app/devboard-backend ./devboard-backend
-
-# Ensure binary is executable
-RUN chmod +x ./devboard-backend
-
-# DHI image runs as nonroot by default
-USER nonroot
+COPY --from=builder /app/devboard-backend .
 
 EXPOSE 8080
 
-# Use exec form for proper signal handling
-ENTRYPOINT ["./devboard-backend"]
+CMD ["./devboard-backend"]
