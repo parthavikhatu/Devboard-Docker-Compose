@@ -1,0 +1,57 @@
+services:
+
+  postgres:
+    image: postgres:17
+    container_name: postgres
+
+    env_file:
+      - .env
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - devboard_pgdata:/var/lib/postgresql/data
+      - ./init/postgres:/docker-entrypoint-initdb.d
+
+    networks:
+      - devboard-network
+
+  backend:
+    build:
+      context: ./backend
+
+    container_name: backend
+
+    env_file:
+      - .env
+
+    depends_on:
+      - postgres
+
+    ports:
+      - "8081:8080"
+
+    networks:
+      - devboard-network
+
+  frontend:
+    build:
+      context: ./frontend
+
+    container_name: frontend
+
+    depends_on:
+      - backend
+
+    ports:
+      - "5173:5173"
+
+    networks:
+      - devboard-network
+
+volumes:
+  devboard_pgdata:
+
+networks:
+  devboard-network:
